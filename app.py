@@ -60,11 +60,11 @@ def preprocess_and_predict(df_raw: pd.DataFrame, artifact: dict) -> np.ndarray:
     if 'selling_price' in df.columns:
         df = df.drop(columns=['selling_price'])
 
-    # Parse string units if needed
+    # Parse string units if needed (works for object, str, and pyarrow string dtypes)
     for col in ['mileage', 'engine', 'max_power']:
-        if df[col].dtype == object:
+        if not pd.api.types.is_numeric_dtype(df[col]):
             df[col] = parse_float_unit(df[col])
-    if 'torque' in df.columns and df['torque'].dtype == object:
+    if 'torque' in df.columns and not pd.api.types.is_numeric_dtype(df['torque']):
         df['torque'], df['max_torque_rpm'] = parse_torque(df['torque'])
     elif 'max_torque_rpm' not in df.columns:
         df['max_torque_rpm'] = np.nan
@@ -81,8 +81,8 @@ def preprocess_and_predict(df_raw: pd.DataFrame, artifact: dict) -> np.ndarray:
     for col in na_cols:
         df[col] = df[col].fillna(medians[col])
 
-    df['engine'] = df['engine'].astype(int)
-    df['seats'] = df['seats'].astype(int)
+    df['engine'] = df['engine'].astype(float).astype(int)
+    df['seats'] = df['seats'].astype(float).astype(int)
 
     # Feature Engineering
     df['power_per_litre'] = df['max_power'] / (df['engine'] / 1000.0 + 1e-6)
